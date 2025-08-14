@@ -475,8 +475,16 @@
                     </div>
 
                     <div class="form-group">
-                        <label for="tradeTime">Time</label>
-                        <input type="time" id="tradeTime" name="tradeTime" required>
+                        <label for="tradeSession">Trading Session</label>
+                        <select id="tradeSession" name="tradeSession" required>
+                            <option value="">Select Session</option>
+                            <option value="premarket">Premarket Session</option>
+                            <option value="asia">Asia Session</option>
+                            <option value="london">London Session</option>
+                            <option value="newyork-am">New York AM Session</option>
+                            <option value="newyork-lunch">New York Lunch Time</option>
+                            <option value="newyork-pm">New York PM Session</option>
+                        </select>
                     </div>
 
                     <div class="form-group">
@@ -524,9 +532,8 @@
                         <label for="marketCondition">Market Condition</label>
                         <select id="marketCondition" name="marketCondition" required>
                             <option value="">Select Condition</option>
-                            <option value="trending-up">Trending Up</option>
-                            <option value="trending-down">Trending Down</option>
-                            <option value="n-a">N/A</option>
+                            <option value="aligned">Aligned</option>
+                            <option value="not-aligned">Not Aligned</option>
                         </select>
                     </div>
 
@@ -621,7 +628,7 @@
                 <table class="trades-table" id="tradesTable">
                     <thead>
                         <tr>
-                            <th>Date/Time</th>
+                            <th>Date/Session</th>
                             <th>Setup</th>
                             <th>Asset</th>
                             <th>Entry</th>
@@ -798,149 +805,3 @@
                 setupAnalyticsDiv.innerHTML = '<div class="no-data">No trading data available yet. Start adding trades to see detailed setup analysis.</div>';
                 return;
             }
-
-            setupAnalyticsDiv.innerHTML = '';
-            
-            // Sort setups by win rate
-            const sortedSetups = Object.keys(setupStats).sort((a, b) => {
-                const winRateA = (setupStats[a].wins / setupStats[a].total) * 100;
-                const winRateB = (setupStats[b].wins / setupStats[b].total) * 100;
-                return winRateB - winRateA;
-            });
-
-            sortedSetups.forEach(setup => {
-                const stats = setupStats[setup];
-                const winRate = stats.total > 0 ? ((stats.wins / stats.total) * 100) : 0;
-                const lossRate = stats.total > 0 ? ((stats.losses / stats.total) * 100) : 0;
-                const avgRR = stats.total > 0 ? (stats.totalRR / stats.total).toFixed(2) : 0;
-                
-                // Determine win rate category for styling
-                let winRateClass = 'win-rate-low';
-                if (winRate >= 70) winRateClass = 'win-rate-high';
-                else if (winRate >= 50) winRateClass = 'win-rate-medium';
-
-                // Calculate percentages for visual bars
-                const winPercentage = stats.total > 0 ? (stats.wins / stats.total) * 100 : 0;
-                const lossPercentage = stats.total > 0 ? (stats.losses / stats.total) * 100 : 0;
-                const breakevenPercentage = stats.total > 0 ? (stats.breakeven / stats.total) * 100 : 0;
-
-                const setupDiv = document.createElement('div');
-                setupDiv.className = 'setup-item';
-                setupDiv.innerHTML = `
-                    <div class="setup-header">
-                        <div class="setup-name">${setup.replace(/-/g, ' ')}</div>
-                        <div class="setup-summary">
-                            <span class="setup-stat ${winRateClass}">${winRate.toFixed(1)}% Win Rate</span>
-                            <span class="setup-stat" style="background: #6c757d;">${stats.total} Total Trades</span>
-                            <span class="setup-stat" style="background: #17a2b8;">Avg R/R: ${avgRR}</span>
-                        </div>
-                    </div>
-                    <div class="setup-chart">
-                        <div class="chart-section">
-                            <h4>Win/Loss Distribution</h4>
-                            <div class="win-loss-bars">
-                                ${winPercentage > 0 ? `<div class="win-portion" style="width: ${winPercentage}%;" title="Wins: ${stats.wins}">${stats.wins}W</div>` : ''}
-                                ${lossPercentage > 0 ? `<div class="loss-portion" style="width: ${lossPercentage}%;" title="Losses: ${stats.losses}">${stats.losses}L</div>` : ''}
-                                ${breakevenPercentage > 0 ? `<div style="width: ${breakevenPercentage}%; background: #6c757d; display: flex; align-items: center; justify-content: center; color: white; font-weight: 600; font-size: 0.85rem;" title="Breakeven: ${stats.breakeven}">${stats.breakeven}BE</div>` : ''}
-                            </div>
-                            <div class="performance-indicator">
-                                ${winRate >= 70 ? '🟢 Excellent Performance' : 
-                                  winRate >= 50 ? '🟡 Good Performance' : 
-                                  '🔴 Needs Improvement'}
-                            </div>
-                        </div>
-                        <div class="chart-section">
-                            <h4>Performance Metrics</h4>
-                            <div style="text-align: left; font-size: 0.9rem; line-height: 1.6;">
-                                <div><strong>Win Rate:</strong> ${winRate.toFixed(1)}%</div>
-                                <div><strong>Loss Rate:</strong> ${lossRate.toFixed(1)}%</div>
-                                <div><strong>Avg R/R:</strong> ${avgRR}:1</div>
-                                <div><strong>Total Trades:</strong> ${stats.total}</div>
-                            </div>
-                            <div class="performance-indicator">
-                                ${avgRR >= 2 ? '💎 Great Risk Management' : 
-                                  avgRR >= 1 ? '⚖️ Balanced Risk/Reward' : 
-                                  '⚠️ Review Risk Management'}
-                            </div>
-                        </div>
-                    </div>
-                `;
-                setupAnalyticsDiv.appendChild(setupDiv);
-            });
-        }
-
-        function updateTradesTable() {
-            const tbody = document.getElementById('tradesTableBody');
-            tbody.innerHTML = '';
-            
-            trades.slice(-20).reverse().forEach(trade => {
-                const row = document.createElement('tr');
-                row.className = trade.outcome === 'win' ? 'win-row' : (trade.outcome === 'loss' ? 'loss-row' : '');
-                
-                const exitLevel = trade.outcome === 'win' ? trade.takeProfitLevel : 
-                                 trade.outcome === 'loss' ? trade.stopLossLevel : trade.entryLevel;
-                
-                row.innerHTML = `
-                    <td>${trade.tradeDate}<br><small>${trade.tradeTime}</small></td>
-                    <td><small>${trade.setup.replace(/-/g, ' ')}</small></td>
-                    <td><strong>${trade.asset}</strong><br><small>${trade.timeframe}</small></td>
-                    <td>${parseFloat(trade.entryLevel).toFixed(2)}</td>
-                    <td>${parseFloat(exitLevel).toFixed(2)}</td>
-                    <td>${trade.riskRewardRatio.toFixed(2)}:1</td>
-                    <td><strong>${trade.outcome.toUpperCase()}</strong></td>
-                `;
-                tbody.appendChild(row);
-            });
-        }
-
-        function exportData() {
-            if (trades.length === 0) {
-                alert('No trades to export!');
-                return;
-            }
-
-            const headers = ['Date', 'Time', 'Setup', 'Asset', 'Timeframe', 'Market Condition', 'Entry', 'Take Profit', 'Stop Loss', 'R/R Ratio', 'Outcome'];
-            const csvData = [headers.join(',')];
-            
-            trades.forEach(trade => {
-                const row = [
-                    trade.tradeDate,
-                    trade.tradeTime,
-                    trade.setup,
-                    trade.asset,
-                    trade.timeframe,
-                    trade.marketCondition,
-                    trade.entryLevel,
-                    trade.takeProfitLevel,
-                    trade.stopLossLevel,
-                    trade.riskRewardRatio.toFixed(2),
-                    trade.outcome
-                ];
-                csvData.push(row.join(','));
-            });
-
-            const blob = new Blob([csvData.join('\n')], { type: 'text/csv' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `futures_trades_${new Date().toISOString().split('T')[0]}.csv`;
-            a.click();
-            URL.revokeObjectURL(url);
-        }
-
-        function clearAllData() {
-            if (confirm('Are you sure you want to delete all trade data? This cannot be undone.')) {
-                trades = [];
-                localStorage.removeItem('futuresTrades');
-                updateAnalytics();
-                updateTradesTable();
-                alert('All data cleared successfully.');
-            }
-        }
-
-        // Initialize on page load
-        updateAnalytics();
-        updateTradesTable();
-    </script>
-</body>
-</html>
